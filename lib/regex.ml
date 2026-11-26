@@ -84,7 +84,7 @@ let rec pp ?(epsilon=true) ppalpha fmt x =
 
 let gen ~compl:with_compl alphabet =
   let open QCheck.Gen in
-  let opt a = frequency [ 1, pure None ; 1, map CCOpt.return a] in
+  let opt a = oneof_weighted [ 1, pure None ; 1, map CCOption.return a] in
 
   let proba_compl = if with_compl then 3 else 0 in
   let gatom = alphabet >|= atom in
@@ -94,7 +94,7 @@ let gen ~compl:with_compl alphabet =
       (fun l -> Set (b, CCList.uniq ~eq:(=) l))
       (list_size (1 -- 10) alphabet)
   in
-  let gbase = frequency [
+  let gbase = oneof_weighted [
       (* 1, pure void ; *)
       1, pure epsilon ;
       8, gatom ;
@@ -102,7 +102,7 @@ let gen ~compl:with_compl alphabet =
     ] in
   let rec gen nbRep n st =
     if n <= 1 then gbase st else
-      frequency [
+      oneof_weighted [
         1, gbase ;
         proba_compl, gcompl nbRep n ;
         3, gbin nbRep n alt ;

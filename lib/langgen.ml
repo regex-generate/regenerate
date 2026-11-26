@@ -66,9 +66,9 @@ module[@inline always] Make
   let pp_item =
     Fmt.parens @@
     Fmt.hbox @@
-    Fmt.iter ~sep:(Fmt.unit ", ") (CCFun.flip Segment.to_iter) Word.pp
+    Fmt.iter ~sep:(Fmt.any ", ") (CCFun.flip Segment.to_iter) Word.pp
   let pp fmt (l : lang) =
-    let pp_sep = Fmt.unit "@." in
+    let pp_sep = Fmt.any "@." in
     let rec pp fmt l = 
       pp_sep fmt ();
       match l() with
@@ -235,13 +235,13 @@ module[@inline always] Make
       let acc =
         concatenate (add_epsilonX i lang) acc
       in
-      rep_with_acc acc (dec i) (CCOpt.map dec j) lang
+      rep_with_acc acc (dec i) (CCOption.map dec j) lang
   let rep i j lang = match i,j with
     | 0, None -> star lang
     | 0, Some 0 -> langEpsilon
     | i, j ->
       let acc = add_epsilonX i lang in
-      rep_with_acc acc (dec i) (CCOpt.map dec j) lang
+      rep_with_acc acc (dec i) (CCOption.map dec j) lang
 
   (** Others *)
 
@@ -372,10 +372,10 @@ let arbitrary
   let module L = Make (W) (S) (Sigma) in
   let gen st =
     let open QCheck.Gen in
-    let re = Regex.gen ~compl (oneofl alphabet) st in
+    let re = Regex.gen ~compl (oneof_list alphabet) st in
     Fmt.epr "Regex: %a@." (Regex.pp pp) re;
     let print_samples s l =
-      Fmt.epr "@[<2>%s:@ %a@]@." s Fmt.(list ~sep:(unit ",@ ") W.pp) l
+      Fmt.epr "@[<2>%s:@ %a@]@." s Fmt.(list ~sep:(any ",@ ") W.pp) l
     in
     let lang = L.gen re in
     let f s l =

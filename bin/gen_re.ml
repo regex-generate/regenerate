@@ -122,7 +122,7 @@ let sigma =
   let doc = Arg.info ~docv:"ALPHABET" ~doc:"Alphabet used by the regular expression"
       ["a";"alphabet"]
   in
-  let default = CCString.of_list @@ CCOpt.get_exn @@ Regex.enumerate ' ' '~' in
+  let default = CCString.of_list @@ CCOption.get_exn_or "Default sigma" @@ Regex.enumerate ' ' '~' in
   Arg.(value & opt string default & doc)
 
 let setup ~impl ~sigma re = 
@@ -136,10 +136,10 @@ let print_all impl sigma re length skip =
     | _, Some skip -> Sample { skip ; length }
   in 
   setup ~impl ~sigma conf re
-  |> Fmt.pr "%a@." (CCFormat.seq ~sep:(Fmt.unit "@.") W.pp)
+  |> Fmt.pr "%a@." (CCFormat.iter ~sep:(Fmt.any "@.") W.pp)
 
 let count impl sigma re n =
-  let n = CCOpt.get_or ~default:1000 n in
+  let n = CCOption.get_or ~default:1000 n in
   let c = Mtime_clock.counter () in
   let i =
     setup ~impl ~sigma (Take n) re
@@ -152,7 +152,7 @@ let measure_until ~limit ~interval oc lang =
   let c = Mtime_clock.counter () in
   let r = ref 0 in
   let fmt = Format.formatter_of_out_channel oc in
-  let output i s = Fmt.pf fmt "%i\t%f@." i (Mtime.Span.to_s s) in
+  let output i s = Fmt.pf fmt "%i\t%a@." i Mtime.Span.pp s in
   let f _ =
     incr r ;
     let i = !r in
@@ -178,33 +178,33 @@ let running_profile impl re sigma stutter limit =
 
 let gen_cmd =
   let info =
-    Term.info "generate"
+    Cmd.info "generate"
       ~doc:"Generate all strings matching a given regular expression."
   in
   let t = Term.(const print_all $ backend $ sigma $ re_arg $ bound $ skip) in
-  (t, info)
+  Cmd.v info t
   
 let count_cmd =
   let info =
-    Term.info "count"
+    Cmd.info "count"
       ~doc:"Time language generation up to a certain number of strings."
   in
   let t = Term.(const count $ backend $ sigma $ re_arg $ bound) in
-  (t, info)
+  Cmd.v info t
 
 let profile_cmd = 
   let info =
-    Term.info "profile"
+    Cmd.info "profile"
       ~doc:"Profile language generation for the given regular expression."
   in
   let t = Term.(const running_profile $ backend $ re_arg $ sigma $ shutter $ time_limit) in
-  (t, info)
+  Cmd.v info t
 
 let cmds = [ profile_cmd ; count_cmd ; gen_cmd ]
-let default_cmd = 
+let full = 
   let doc = "Language generation for regular expressions." in
-  let info = Term.info "regenerate" ~doc in
-  let t = Term.(ret (const @@ `Help (`Pager, None))) in
-  (t, info)
+  let info = Cmd.info "regenerate" ~doc in
+  let default = Term.(ret (const @@ `Help (`Pager, None))) in
+  Cmd.group ~default info cmds
 
-let () = Term.exit @@ Term.eval_choice default_cmd cmds
+let () = exit @@ Cmd.eval full
