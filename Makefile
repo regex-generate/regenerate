@@ -31,7 +31,7 @@ $(DOCDIR)/.git:
 gh-pages-index: $(DOCDIR)/.git web
 	cp -r web/*.html web/*.js web/*.css web/static "$(DOCDIR)/"
 
-gh-pages: $(DOCDIR)/.git gh-pages-index doc
+gh-pages: $(DOCDIR)/.git doc gh-pages-index
 	cp -r _build/default/_doc/_html/* $(DOCDIR)/doc/dev/
 	git -C $(DOCDIR) add --all 
 	git -C $(DOCDIR) commit -a -m "gh-page updates"
