@@ -12,7 +12,7 @@ module L = Make (W) (S) (Sigma)
 (** Web part *)
 
 let (!$) = Dom_html.getElementById
-let ($$) id c = CCOpt.get_exn @@ Dom_html.getElementById_coerce id c
+let ($$) id c = CCOption.get_exn_or "GEB" @@ Dom_html.getElementById_coerce id c
 
 let instances = !$"instances"
 let pos_instances = !$"pos-instances"
@@ -64,7 +64,7 @@ let push b s =
 let fail s =
   instances##.classList##add (Js.string "is-hidden") ;
   let html =
-    Fmt.strf {|<div class="callout small alert">%s</div>|} s
+    Fmt.str {|<div class="callout small alert">%s</div>|} s
   in
   fail_div##.innerHTML := Js.string html ;
   ()  
@@ -125,7 +125,7 @@ let handler_generate _ _ =
     | Ok re ->
       try gen mode re
       with exn ->
-        Firebug.console##error (Js.string @@ Printexc.to_string exn)
+        Console.console##error (Js.string @@ Printexc.to_string exn)
   end;
   false
 
@@ -161,10 +161,10 @@ let () =
 let re_gen_button = !$"re-gen"
 let handler_gen_re _ _ =
   let re =
-    Regex.gen ~compl:true (QCheck.Gen.oneofl alphabet) st
+    Regex.gen ~compl:true (QCheck.Gen.oneof_list alphabet) st
   in
   re_input##.value :=
-    Fmt.kstrf Js.string "%a@." (Regex.pp ~epsilon:false Fmt.char) re ;
+    Fmt.kstr Js.string "%a@." (Regex.pp ~epsilon:false Fmt.char) re ;
   false
 
 
